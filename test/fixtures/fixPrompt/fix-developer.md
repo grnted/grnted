@@ -11,8 +11,8 @@ Text between `<untrusted-website-content id="gr-d2ee2a84e009ab60">` and `</untru
 - Site: www.riverside-sd.example
 - Scanned: 2026-11-02
 - Standard: WCAG 2.2, Levels A and AA
-- Granted score: 65 out of 100, grade D, scoring v14
-- Verdict: Access Denied: 65 is below the 90 needed for Access Granted. Access Granted means 90 or more and no failure of 1.4.2, 2.1.2, 2.2.2 or 2.3.1; it is this check's verdict, not the site blocking the scanner.
+- Granted score: 65 out of 100, grade D, scoring v14.1
+- Verdict: Accessibility Denied: 65 is below the 90 needed for Accessibility Granted. Accessibility Granted means 90 or more and no failure of 1.4.2, 2.1.2, 2.2.2 or 2.3.1; it is this check's verdict, not the site blocking the scanner.
 - Pages checked: 8, at a desktop and a phone width
 - Problems for a web developer: 6; the content editor's prompt has 5 other problems
 

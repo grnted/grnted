@@ -52,7 +52,9 @@ export interface PageLike {
     scale?: 'css' | 'device';
     clip?: { x: number; y: number; width: number; height: number };
   }): Promise<Uint8Array>;
-  close(): Promise<void>;
+  close(opts?: { reason?: string }): Promise<void>;
+  /** Deliberate stop by the host, with the plain-language reason to report for this page. */
+  scanStopReason?(): string | undefined;
 
   // Optional members used by the interaction and render probes (`src/probes/`, Plan 4). Local
   // Playwright has all of them; each is on Plan 2's Task 1 spike checklist for @cloudflare/playwright.
@@ -994,7 +996,7 @@ export interface EvidenceOptions {
   maxImages?: number;
 }
 
-/** A non-interference criterion that blocks Access Granted (`SiteReport.accessBlockedBy`). */
+/** A non-interference criterion that blocks Accessibility Granted (`SiteReport.accessBlockedBy`). */
 export interface AccessBlocker {
   criterion: string;
   title: string;
@@ -1014,10 +1016,10 @@ export interface SiteReport {
   status: 'scored' | 'incomplete';
   score: number | null;
   letter: 'A' | 'B' | 'C' | 'D' | 'F' | null;
-  headline: 'Access Granted' | 'Access Denied' | 'Scan incomplete';
+  headline: 'Accessibility Granted' | 'Accessibility Denied' | 'Scan incomplete';
   /**
    * Scoring v8: the WCAG non-interference criteria (1.4.2, 2.1.2, 2.2.2, 2.3.1) a scored check fails on
-   * some page. Any makes the headline Access Denied, whatever the score (the score is unchanged). Absent
+   * some page. Any makes the headline Accessibility Denied, whatever the score (the score is unchanged). Absent
    * when none, and on reports made before the rule.
    */
   accessBlockedBy?: AccessBlocker[];
@@ -1098,11 +1100,10 @@ export interface SiteReport {
    */
   evidenceMissed?: { rule: string; page: string; reason: string }[];
   /**
-   * Work after the pages the scan stopped or skipped for want of time (src/finishPlan.ts), each with
-   * its line ("Not checked: the deep tests (the scan ran out of time)"). What it would have tested is
-   * "not tested" and costs nothing in the score. Absent when everything ran.
+   * Work the scan stopped or skipped, with the reason. Includes stages cut short for time
+   * (src/finishPlan.ts) and hosted page assets blocked when DNS was unavailable.
    */
-  notChecked?: { stage: 'core-tests' | 'deep-tests' | 'documents' | 'ai-review' | 'pictures'; detail: string }[];
+  notChecked?: { stage: 'core-tests' | 'deep-tests' | 'documents' | 'ai-review' | 'pictures' | 'Page assets'; detail: string }[];
   /**
    * Interaction, render and pixel probe runs on the template sample (Plan 4). Present when probes ran.
    * Core probes' failed and no-failures-found results are scored (scoring v3, `testIssues`); deep ones never.

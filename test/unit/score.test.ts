@@ -23,7 +23,7 @@ describe('scoreSite', () => {
   it('grants access at 90+', () => {
     const r = scoreSite([page('/a', passes(5))], impactOf);
     expect(r.score).toBe(100);
-    expect(r.headline).toBe('Access Granted');
+    expect(r.headline).toBe('Accessibility Granted');
   });
   it('leaves failed pages out of the score', () => {
     const r = scoreSite([page('/a', passes(2)), page('/b', passes(2)), page('/c', passes(2)), page('/d', { s0: 'fail' }, 'failed')], impactOf);

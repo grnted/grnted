@@ -164,7 +164,7 @@ describe('reconnectingBrowser', () => {
 });
 
 describe('a report with work lost with the browser', () => {
-  const scored = { status: 'scored' as const, score: 91, letter: 'A' as const, headline: 'Access Granted' as const, reasons: [] as string[], pageScores: new Map(), pointsLost: { x: 1 }, probePointsLost: {}, aiPointsLost: {}, documentPointsLost: 0 };
+  const scored = { status: 'scored' as const, score: 91, letter: 'A' as const, headline: 'Accessibility Granted' as const, reasons: [] as string[], pageScores: new Map(), pointsLost: { x: 1 }, probePointsLost: {}, aiPointsLost: {}, documentPointsLost: 0 };
   const page = (reason?: string): PageAudit => ({ url: 'https://e.org/', status: reason ? 'failed' : 'ok', ...(reason ? { reason } : {}), rules: {}, violations: [], incomplete: [], links: [] });
   const run = (probe: string, detail: string): ProbeRun => ({ probe, kind: 'render', page: 'https://e.org/', criteria: ['1.3.1'], status: 'error', findings: [{ criterion: '1.3.1', status: 'not_testable', detail }], ms: 0 });
 

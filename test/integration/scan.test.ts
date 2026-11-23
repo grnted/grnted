@@ -47,7 +47,7 @@ describe('scanSite against the fixture site', () => {
   });
   it('produces a scored, denied report with critical failures', () => {
     expect(report.status).toBe('scored');
-    expect(report.headline).toBe('Access Denied');
+    expect(report.headline).toBe('Accessibility Denied');
     expect(report.rules.find((r) => r.id === 'image-alt')?.impact).toBe('critical');
     // No cap: the score is 100 − 18 × ln(1 + total ÷ 10) over the failing checks, by criterion (scoring
     // v8), recomputed here from the report's own lists: its axe rules, test criteria and (v8) the

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Tyrannosaurx LLC. Granted (grnted.co): https://www.gnu.org/licenses/agpl-3.0.html
-// Batch 19, first-run correctness: "Access Denied · <address>" read as "the site blocked the scanner". The verdict line
-// leads with the score, gives the reason on the same line, and puts the address on its own line; what Access Granted
+// Batch 19, first-run correctness: "Accessibility Denied · <address>" read as "the site blocked the scanner". The verdict line
+// leads with the score, gives the reason on the same line, and puts the address on its own line; what Accessibility Granted
 // means (90 or more and no blocking failure) is said in the help, the plain HTML report and both fix briefs.
 import { describe, expect, it } from 'vitest';
 import { ACCESS_GRANTED_RULE, ACCESS_GRANTED_SHORT, verdictLine } from '../../src/report/blocked.js';
@@ -24,35 +24,35 @@ const blocked = (): SiteReport => buildReport({ ...base, pages: P5.map((p) => cl
 const low = (): SiteReport => buildReport({ ...base, pages: P5.map((p) => clean(p, { rules: { 'image-alt': 'fail' }, violations: [imageAlt] })), probeRuns: P5.map((p) => ({ ...motion(p, 'no_failures_found'), probe: 'keyboard', criteria: ['2.1.1'], findings: [{ criterion: '2.1.1', status: 'failed' as const, detail: 'x' }] })) });
 
 describe('the verdict line: the score first, then the verdict and why, on one line', () => {
-  it('Access Granted', () => {
+  it('Accessibility Granted', () => {
     const r = granted();
-    expect(r.headline).toBe('Access Granted');
-    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Access Granted: 90 or more, and no failure blocks it`);
+    expect(r.headline).toBe('Accessibility Granted');
+    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Accessibility Granted: 90 or more, and no failure blocks it`);
   });
-  it('Access Denied by the score says it is below the 90 Access Granted needs', () => {
+  it('Accessibility Denied by the score says it is below the 90 Accessibility Granted needs', () => {
     const r = low();
     expect(r.score!).toBeLessThan(90);
-    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Access Denied: ${r.score} is below the 90 needed for Access Granted`);
+    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Accessibility Denied: ${r.score} is below the 90 needed for Accessibility Granted`);
   });
-  it('Access Denied by a blocking failure names it', () => {
+  it('Accessibility Denied by a blocking failure names it', () => {
     const r = blocked();
     expect(r.score!).toBeGreaterThanOrEqual(90);
-    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Access Denied: a page fails WCAG 2.2.2 Pause, stop, hide, which blocks Access Granted whatever the score`);
+    expect(verdictLine(r)).toBe(`${r.score}/100 · Grade ${r.letter} · Accessibility Denied: a page fails WCAG 2.2.2 Pause, stop, hide, which blocks Accessibility Granted whatever the score`);
   });
   it('no line for a report with no score', () => {
     expect(verdictLine({ ...granted(), status: 'incomplete', score: null, letter: null, headline: 'Scan incomplete' })).toBeNull();
   });
 });
 
-describe('every surface leads with the verdict line and says what Access Granted means', () => {
+describe('every surface leads with the verdict line and says what Accessibility Granted means', () => {
   it('the terminal: the verdict line first, the address on its own line', () => {
     const r = low();
     const lines = renderTerminal(r).split('\n').filter((l) => l.trim());
     expect(lines[0]).toBe(`  ${verdictLine(r)}`);
     expect(lines[1]).toBe(`  ${r.site}`);
-    expect(renderTerminal(r)).not.toMatch(/Access Denied {2}· /);
+    expect(renderTerminal(r)).not.toMatch(/Accessibility Denied {2}· /);
   });
-  it('the plain HTML report and both fix briefs give the reason and define Access Granted', () => {
+  it('the plain HTML report and both fix briefs give the reason and define Accessibility Granted', () => {
     for (const r of [low(), blocked(), granted()]) {
       const html = renderPlainHtml(r);
       expect(html).toContain(ACCESS_GRANTED_RULE);
@@ -65,11 +65,11 @@ describe('every surface leads with the verdict line and says what Access Granted
       }
     }
   });
-  it('Access Granted is defined in plain words: 90 or more, no blocking failure, the verdict of the check', () => {
+  it('Accessibility Granted is defined in plain words: 90 or more, no blocking failure, the verdict of the check', () => {
     expect(ACCESS_GRANTED_RULE).toMatch(/90 or more/);
     expect(ACCESS_GRANTED_RULE).toMatch(/1\.4\.2.*2\.1\.2.*2\.2\.2.*2\.3\.1/);
     expect(ACCESS_GRANTED_RULE).toMatch(/not the site blocking the scanner/);
-    expect(ACCESS_GRANTED_SHORT).toMatch(/^Access Granted means 90 or more and no failure of 1\.4\.2, 2\.1\.2, 2\.2\.2 or 2\.3\.1; .*not the site blocking the scanner\.$/);
+    expect(ACCESS_GRANTED_SHORT).toMatch(/^Accessibility Granted means 90 or more and no failure of 1\.4\.2, 2\.1\.2, 2\.2\.2 or 2\.3\.1; .*not the site blocking the scanner\.$/);
     expect(ACCESS_GRANTED_SHORT.length).toBeLessThan(150);
   });
 });

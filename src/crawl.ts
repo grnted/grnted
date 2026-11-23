@@ -8,7 +8,7 @@ import { CHALLENGE_PAGE, isChallengeStatus, isRefusalStatus } from './challenge.
 import { REFUSED_RETRIES, isResponseCodeFailure, navigationOf, thrownStatus, type NavigationStatus } from './egress.js';
 import { safeEmit } from './events.js';
 import { gateFailure, gateStopsLoad, gatedBrowser } from './navigationGate.js';
-import { PACE_DEFAULTS, gotoPolitely, politeFetch, type Pace } from './pace.js';
+import { PACE_DEFAULTS, gotoPolitely, isTimeout, politeFetch, type Pace } from './pace.js';
 import type { BrowserLike, ScanEvent } from './types.js';
 import { directoryOfIndex, isActionLikeUrl, isDocumentUrl, isLikelyHtml, normalizeUrl, sameSite, urlKey } from './url.js';
 import { collectLinks, MAX_PAGE_LINKS } from './pageLinks.js';
@@ -475,10 +475,13 @@ export function loadWaitBound(wait: number, until: number | undefined, left: num
   return Math.min(wait + 1000, until === undefined ? Infinity : PAGE_READ_MS, left);
 }
 
-/** `p`, or `fallback` once `ms` have passed (the promise is left behind; it must not reject unhandled). */
-function inTime<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+/**
+ * `p`, or `fallback` once `ms` have passed (the promise is left behind; it must not reject unhandled). `onLate` runs
+ * when the time ran out first.
+ */
+function inTime<T>(p: Promise<T>, ms: number, fallback: T, onLate?: () => void): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), Math.max(0, ms)); });
+  const late = new Promise<T>((resolve) => { timer = setTimeout(() => { onLate?.(); resolve(fallback); }, Math.max(0, ms)); });
   p.catch(() => {});
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
@@ -492,17 +495,22 @@ function inTime<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
  * hold the scan: the page then gives no links. What a read left behind opens later is closed as it comes,
  * and never used.
  */
-async function homepageOnce(start: string, opts: CrawlOptions, given: BrowserLike, until?: number): Promise<{ links: string[]; refused?: { status: number; reason: string } }> {
+async function homepageOnce(start: string, opts: CrawlOptions, given: BrowserLike, until?: number): Promise<{ links: string[]; refused?: { status: number; reason: string }; over?: boolean }> {
   if (until === undefined) return readPage(start, opts, given, undefined, { over: false });
   const state: ReadState = { over: false };
   const result = await inTime<Awaited<ReturnType<typeof readPage>> | null>(readPage(start, opts, given, until, state), until - Date.now(), null);
-  if (result) return result;
+  // `over`: the time box ended this read (the race above, or one of its waits the box limited), so it has ended the
+  // reading too (`deepen`). What the read collected before that stands.
+  if (result) return state.over ? { ...result, over: true } : result;
   state.over = true;
   void state.context?.close().catch(() => {});
-  return { links: [] };
+  return { links: [], over: true };
 }
 
-/** A read's state as its caller sees it: `over` once its time box has ended, and the context it has open. */
+/**
+ * A read's state as its caller sees it: `over` once its time box has ended (the read's race, or a wait the box
+ * limited that gave up), and the context it has open.
+ */
 interface ReadState {
   over: boolean;
   context?: { close(): Promise<void> };
@@ -512,9 +520,23 @@ async function readPage(start: string, opts: CrawlOptions, given: BrowserLike, u
   const t = siteTiming(opts.timing);
   const speed = opts.startSpeed ? await opts.startSpeed.catch(() => undefined) : undefined;
   // `until` (reading on past the home page): the load and the wait for `load` both end there.
-  const timeout = Math.max(1, Math.min(pageTimeoutFor(speed, t, opts.deadline, Date.now()), until === undefined ? Infinity : until - Date.now()));
+  const pageTimeout = pageTimeoutFor(speed, t, opts.deadline, Date.now());
+  const boxLeft = until === undefined ? Infinity : until - Date.now();
+  const timeout = Math.max(1, Math.min(pageTimeout, boxLeft));
+  /** The load's time-out is the time box's end, not the page's own. */
+  const loadBoxed = boxLeft <= pageTimeout;
   /** What is left of the time box for one in-page call (the start page's own read keeps the page timeout). */
   const left = () => (until === undefined ? timeout : Math.max(0, until - Date.now()));
+  /**
+   * `p` within `perCall` ms and the time box. A wait the box limited that gives up has seen the box end, so it says
+   * so (`state.over`), whatever Date.now() says: a timer can fire a millisecond or so before the clock reaches its
+   * time (the deadline is fractional, timer delays are whole milliseconds, and the two clocks are not the same).
+   */
+  const inBox = <T>(p: Promise<T>, perCall: number, fallback: T): Promise<T> => {
+    if (until === undefined) return inTime(p, perCall, fallback);
+    const box = Math.max(0, until - Date.now());
+    return inTime(p, Math.min(perCall, box), fallback, perCall >= box ? () => { state.over = true; } : undefined);
+  };
   // The home page and its frames, each redirect hop included, are checked with allowUrl before loading.
   const browser = opts.allowUrl ? gatedBrowser(given, opts.allowUrl) : given;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: opts.userAgent });
@@ -541,13 +563,17 @@ async function readPage(start: string, opts: CrawlOptions, given: BrowserLike, u
     const status = loaded.value?.status();
     if (status !== undefined && isRefusalStatus(status)) return { links: [], refused: { status, reason: isChallengeStatus(status) ? CHALLENGE_PAGE : `HTTP ${status}` } };
     // Links a script adds while the page loads count too: the load event, or the wait's end.
-    const wait = Math.max(0, Math.min(t.homeLoadWaitMs, timeout - (Date.now() - started)));
-    await inTime(page.evaluate((ms: number) => new Promise<void>((resolve) => {
-      if (document.readyState === 'complete') return resolve();
-      addEventListener('load', () => resolve(), { once: true });
-      setTimeout(resolve, ms);
-    }), wait).catch(() => {}), loadWaitBound(wait, until, left()), undefined);
-    const links = await inTime<string[] | null>(page.evaluate(collectLinks, undefined), until === undefined ? left() : Math.min(PAGE_READ_MS, left()), null);
+    const room = timeout - (Date.now() - started);
+    const wait = Math.max(0, Math.min(t.homeLoadWaitMs, room));
+    const ended = await inBox(page.evaluate((ms: number) => new Promise<'load' | 'wait'>((resolve) => {
+      if (document.readyState === 'complete') return resolve('load');
+      addEventListener('load', () => resolve('load'), { once: true });
+      setTimeout(() => resolve('wait'), ms);
+    }), wait).catch(() => undefined), loadWaitBound(wait, until, until === undefined ? left() : Infinity), undefined);
+    // The page's own wait was what the time box had left (the load's time-out was the box's end), and it ran out:
+    // the box has ended (review r2).
+    if (ended === 'wait' && loadBoxed && room <= t.homeLoadWaitMs) state.over = true;
+    const links = await inBox<string[] | null>(page.evaluate(collectLinks, undefined), until === undefined ? left() : PAGE_READ_MS, null);
     // Links read from a page whose gate was lost meanwhile do not stand either; nor does a read that never came back.
     if (!Array.isArray(links) || gateFailure(page)) return { links: [] };
     // The page caps what it collects; a browser that hands back more is cut here too.
@@ -557,10 +583,12 @@ async function readPage(start: string, opts: CrawlOptions, given: BrowserLike, u
     const status = nav?.status();
     const message = err instanceof Error ? err.message : String(err);
     if (status !== undefined && isResponseCodeFailure(message) && isRefusalStatus(status)) return { links: [], refused: { status, reason: `HTTP ${status}` } };
+    // A load the time box cut short (its time-out was the box's end): the box has ended.
+    if (loadBoxed && isTimeout(err)) state.over = true;
     return { links: [] };
   } finally {
     // Inside the time box too: a close that does not come back is left behind.
-    await inTime(ctx.close().catch(() => {}), Math.min(CLOSE_WAIT_MS, until === undefined ? Infinity : until - Date.now()), undefined);
+    await inBox(ctx.close().catch(() => {}), CLOSE_WAIT_MS, undefined);
   }
 }
 
@@ -604,13 +632,18 @@ async function deepen(
     loads++;
     onRead(loads);
     let links: string[] = [];
+    let over = false;
     try {
-      links = (await homepageOnce(next, opts, opts.browser, until)).links;
+      ({ links, over = false } = await homepageOnce(next, opts, opts.browser, until));
     } catch {
       // A page that could not be read leads nowhere; the scan audits it as any other page.
     }
     const before = selection.pages.length;
     candidates = await same.drop([...candidates, ...links]);
+    // The time box ended that read: the reading is over, whatever Date.now() says. A timer can fire a millisecond
+    // or so before the clock reaches its time, and the check above would then open one more page with that left
+    // (0.3.7 gate run 3).
+    if (over) break;
     dry = selectPages(startUrl, candidates, opts.maxPages, isAllowed).pages.length > before ? 0 : dry + 1;
   }
   return candidates;

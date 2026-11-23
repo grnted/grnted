@@ -708,7 +708,7 @@ describe('a core test that waited for a browser session past the bound', () => {
       expect(f.detail).not.toBe(BROWSER_LOST);
       expect(f.loadFailure).not.toBe('browser-lost');
     }
-    const scored = { status: 'scored' as const, score: 91, letter: 'A' as const, headline: 'Access Granted' as const, reasons: [] as string[], pageScores: new Map(), pointsLost: { x: 1 }, probePointsLost: {}, aiPointsLost: {}, documentPointsLost: 0 };
+    const scored = { status: 'scored' as const, score: 91, letter: 'A' as const, headline: 'Accessibility Granted' as const, reasons: [] as string[], pageScores: new Map(), pointsLost: { x: 1 }, probePointsLost: {}, aiPointsLost: {}, documentPointsLost: 0 };
     expect(browserLost(scored, [], runs)).toBe(scored);
   });
 });

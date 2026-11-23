@@ -609,7 +609,7 @@ export function buildProblems(report: SiteReport): Problem[] {
   attachAlsoFound([...scored, ...unscored].map((r) => r.problem), runs, report.ai);
   const moved = scored.filter((r) => !r.problem.scored);
   const kept = scored.filter((r) => r.problem.scored);
-  // Scoring v8: a fix that a non-interference failure blocks Access Granted on comes first, whatever its points.
+  // Scoring v8: a fix that a non-interference failure blocks Accessibility Granted on comes first, whatever its points.
   const blocking = new Set((report.accessBlockedBy ?? []).flatMap((b) => b.keys ?? []));
   const blocks = (r: Ranked) => (blocking.has(r.problem.key) ? 0 : 1);
   const out = [...kept.sort((a, b) => blocks(a) - blocks(b) || compareRanked(a, b)), ...[...unscored, ...moved].sort(compareRanked)].map((r) => r.problem);

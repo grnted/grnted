@@ -60,8 +60,8 @@ describe('the two prompts, from a realistic report', () => {
       expect(t).toContain('- Scanned: 2026-11-02');
       expect(t).toContain('- Standard: WCAG 2.2, Levels A and AA');
       expect(t).toContain(`- Granted score: ${report.score} out of 100, grade ${report.letter}, scoring ${SCORING_VERSION}`);
-      // Batch 19: the verdict with its reason, and what Access Granted means.
-      expect(t).toMatch(/\n- Verdict: Access Denied: .+\. Access Granted means 90 or more and no failure of 1\.4\.2/);
+      // Batch 19: the verdict with its reason, and what Accessibility Granted means.
+      expect(t).toMatch(/\n- Verdict: Accessibility Denied: .+\. Accessibility Granted means 90 or more and no failure of 1\.4\.2/);
     }
   });
 

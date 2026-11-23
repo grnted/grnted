@@ -304,13 +304,13 @@ export function accessGranted(score: number, blockers: readonly unknown[]): bool
   return score >= 90 && blockers.length === 0;
 }
 
-/** Whether failing checks leave Access Granted possible: no non-interference failure among them. */
+/** Whether failing checks leave Accessibility Granted possible: no non-interference failure among them. */
 export function noBlocker(checks: readonly CriterionCheck[]): boolean {
   return !checks.some(nonInterference);
 }
 
 /**
- * The non-interference criteria (`NON_INTERFERENCE_CRITERIA`) that block Access Granted: a check that
+ * The non-interference criteria (`NON_INTERFERENCE_CRITERIA`) that block Accessibility Granted: a check that
  * costs points under v8 (third-party frames included) fails one of them. A result that could not be
  * tested, or that the time limit cut short, never costs points, so it never blocks. In criterion order.
  */

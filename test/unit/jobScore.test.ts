@@ -50,11 +50,11 @@ describe('score after each job (the e2e fixture: 14 pages, 73 problems, 8 jobs)'
     expect(compared).toBeGreaterThanOrEqual(6);
   });
 
-  it('Access Granted needs 90 or more AND no failure left in the four blocking checks', () => {
+  it('Accessibility Granted needs 90 or more AND no failure left in the four blocking checks', () => {
     expect(model.jobs.map((j) => j.grantedAfter)).toEqual([false, false, false, false, false, false, true, true]);
     expect(model.grantedAfterJob).toBe(7);
     // The same plan with the keyboard trap itself (P72, 2.1.2: a blocking check) split off and done last: every
-    // other repair gives a score over 90, but with the trap left the site is not Access Granted.
+    // other repair gives a score over 90, but with the trap left the site is not Accessibility Granted.
     const trap = model.problems.find((x) => x.criteria.includes('2.1.2'))!;
     const plan = [...model.jobs.map((j) => ({ ...j, problems: j.problems.filter((c) => c !== trap.code) })), { ...model.jobs[1]!, code: 'JX', problems: [trap.code] }];
     const p = projectJobs(r, plan, model.problems)!;

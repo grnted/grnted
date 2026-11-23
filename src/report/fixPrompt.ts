@@ -273,7 +273,7 @@ function contextLines(report: SiteReport, audience: FixPromptAudience, included:
     scored
       ? `- Granted score: ${Math.round(report.score!)} out of 100${letter ? `, grade ${letter}` : ''}${scoring ? `, scoring ${scoring}` : ''}`
       : `- Granted score: none (the scan was incomplete)${scoring ? `, scoring ${scoring}` : ''}`,
-    // Batch 19: the verdict and its reason, and what Access Granted means (an assistant must not read "Access Denied" as
+    // Batch 19: the verdict and its reason, and what Accessibility Granted means (an assistant must not read "Accessibility Denied" as
     // the site blocking the scanner).
     ...(scored ? [`- Verdict: ${(verdictLine(report) ?? '').split(' · ').slice(2).join(' · ') || String(report.headline)}. ${ACCESS_GRANTED_SHORT}`] : []),
     `- Pages checked: ${ok}, at a desktop and a phone width`,

@@ -461,6 +461,8 @@ async function auditViewportTimed(
     });
     // The site kept asking us to slow down (for the page or its stylesheet), or the scan had no time
     // left to wait. A page that answered but whose stylesheet did not is not given a page status.
+    const loadStop = page.scanStopReason?.();
+    if (loadStop) return failed(url, loadStop);
     if (loaded === 'cut') return failed(url, stopped() ?? LANDING_OUT_OF_TIME);
     if (loaded.refused) return failed(url, loaded.refused, isUnstyledReason(loaded.refused) ? undefined : loaded.status);
     const resp = loaded.value;
@@ -572,6 +574,8 @@ async function auditViewportTimed(
     if (stopped()) return failed(url, stopped()!);
     return { viewport: vp.name, run, untestedFrames, thirdParty, links, collected, ...(settled ? {} : { unsettled: true as const }), ...(wire ? { wire } : {}), ...(shot ? { shot } : {}), ...(served ? { served } : {}) };
   } catch (err) {
+    const stop = page?.scanStopReason?.();
+    if (stop) return failed(url, stop);
     if (stopped()) return failed(url, stopped()!);
     const message = err instanceof Error ? err.message.split('\n')[0]!.slice(0, 200) : 'Page failed to load';
     // Chromium turns a PDF or other file into a download instead of a page.

@@ -121,12 +121,12 @@ describe('documents: scan of the docs fixture', () => {
     expect(report.skipped).toEqual([{ url: `${server.origin}/download/abc123`, reason: 'Not a web page: a PDF file, listed under Documents' }]);
     expect(report.meta.pageList).not.toContain(`${server.origin}/download/abc123`);
     // Scoring v7: the pages are clean, the checked PDFs with problems are the one failing check (documents
-    // alone keep Access Granted). Without PDF checks nothing is scored for documents.
+    // alone keep Accessibility Granted). Without PDF checks nothing is scored for documents.
     expect(report.documentScore).toMatchObject({ scored: true });
     expect(report.documentScore!.failed).toBeGreaterThan(0);
     // Scoring v10: the Word file the quick checks read is one more document in the same share.
     expect(report.documentScore).toMatchObject({ checked: 9, failed: 8 });
-    expect([report.status, report.headline]).toEqual(['scored', 'Access Granted']);
+    expect([report.status, report.headline]).toEqual(['scored', 'Accessibility Granted']);
     // Scoring v8 also scores the cross-page rules (this fixture's two pages); documents alone cost at most 4.
     const keys = reportCriterionChecks(report)!.map((c) => c.key);
     expect(keys.filter((k) => !k.startsWith('consistency:'))).toEqual(['documents']);

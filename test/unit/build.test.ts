@@ -56,7 +56,7 @@ describe('buildReport', () => {
     expect(report.pages.filter((p) => 'untestedFrames' in p)).toHaveLength(1);
   });
   it('stamps reproducibility metadata, and no disclaimer', () => {
-    expect(report.meta.scoring).toBe('v14');
+    expect(report.meta.scoring).toBe('v14.1');
     expect(report.meta.axe).toBe('4.14.0');
     expect(report.meta.tags).toEqual(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']);
     expect(report.meta.enabledRules).toEqual(['css-orientation-lock', 'label-content-name-mismatch', 'p-as-heading', 'table-fake-caption', 'target-size', 'td-has-header']);

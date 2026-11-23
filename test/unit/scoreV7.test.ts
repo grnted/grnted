@@ -5,7 +5,7 @@
 // security that stops screen readers) become one scored check: weight DOCUMENT_CHECK_WEIGHT (4, like a
 // core test criterion), share = PDFs with a problem ÷ PDFs checked. One check however many PDFs fail,
 // so documents alone cost at most 4 of the total: a site whose only problems are its documents keeps
-// Access Granted (94). The CLI's --no-document-score (engine option `documentScore: false`) leaves them
+// Accessibility Granted (94). The CLI's --no-document-score (engine option `documentScore: false`) leaves them
 // out as before. Weights, formula and thresholds are otherwise v6's.
 import { describe, expect, it } from 'vitest';
 import { buildReport } from '../../src/report/build.js';
@@ -33,7 +33,7 @@ const report = (documentChecks: DocumentCheck[], extra: { pages?: PageAudit[]; d
 
 describe('scoring v7: constants', () => {
   it('is v8, documents weigh 4', () => {
-    expect(SCORING_VERSION).toBe('v14');
+    expect(SCORING_VERSION).toBe('v14.1');
     expect(DOCUMENT_CHECK_WEIGHT).toBe(4);
   });
 });
@@ -93,10 +93,10 @@ describe('scoring v7: the documents check', () => {
     expect(r.pointsLost['link-name']).toBe(roundScore(fromTotal(4 * Math.sqrt(0.75))) - r.score!);
   });
 
-  it('is capped by being one check: every PDF failing costs 4 of the total, so documents alone keep Access Granted (94)', () => {
+  it('is capped by being one check: every PDF failing costs 4 of the total, so documents alone keep Accessibility Granted (94)', () => {
     const r = scoreSite(pages4(), defaultImpactOf, new Map(), [], { checked: 10, failed: 10 });
     expect(r.score).toBe(94);
-    expect(r.headline).toBe('Access Granted');
+    expect(r.headline).toBe('Accessibility Granted');
     expect(r.documentPointsLost).toBe(6);
   });
 
@@ -125,7 +125,7 @@ describe('scoring v7: the report', () => {
 
   it('scores the documents and says so in report.documentScore', () => {
     const r = report(docs);
-    expect(r.meta.scoring).toBe('v14');
+    expect(r.meta.scoring).toBe('v14.1');
     expect(r.score).toBe(roundScore(fromTotal(4 * Math.sqrt(3 / 4))));
     expect(r.documentScore).toEqual({ scored: true, checked: 4, failed: 3, pointsLost: 100 - r.score! });
   });

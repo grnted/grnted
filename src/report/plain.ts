@@ -216,7 +216,7 @@ export function renderPlainHtml(report: SiteReport): string {
   const ok = report.pages.filter((p) => p.status === 'ok').length;
   const date = longDate(report.meta?.finishedAt);
   const scored = report.status === 'scored' && typeof report.score === 'number';
-  // Batch 19: the verdict with its reason on the same line, and what Access Granted means (never a bare "Access Denied").
+  // Batch 19: the verdict with its reason on the same line, and what Accessibility Granted means (never a bare "Accessibility Denied").
   const line = verdictLine(report);
   const verdict = scored && line
     ? `<strong>${esc(String(report.score))} out of 100</strong>, grade ${esc(String(report.letter ?? ''))}: ${esc(line.split(' · ').slice(2).join(' · '))}`

@@ -63,7 +63,7 @@ export const AI_CHECK_WEIGHTS: Readonly<Record<string, number>> = Object.freeze(
  * Weight of the documents check (scoring v7): checked PDFs with a quick-check problem. The weight of a
  * core test criterion, the weight that fitted the calibration panel best without making it worse
  * (docs/scoring.md, "Calibration"). One check however many PDFs fail: documents alone cost at most this
- * much of the total (a site whose only problems are its documents scores 94, Access Granted).
+ * much of the total (a site whose only problems are its documents scores 94, Accessibility Granted).
  */
 export const DOCUMENT_CHECK_WEIGHT = 4;
 
@@ -403,7 +403,7 @@ export function scoreSite(
     status: 'scored',
     score,
     letter: letterFor(score),
-    headline: score >= 90 ? 'Access Granted' : 'Access Denied',
+    headline: score >= 90 ? 'Accessibility Granted' : 'Accessibility Denied',
     reasons: [],
     pageScores,
     pointsLost,

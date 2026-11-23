@@ -117,13 +117,13 @@ describe('review round 2, item 2: a media criterion is one share over every meth
   const P2 = ['/', '/b'];
   const audio = (page: string, status: 'failed' | 'no_failures_found'): ProbeRun => ({ probe: 'audio', kind: 'interaction', page: U(page), criteria: ['1.4.2'], status: 'ok', ms: 1, findings: [{ criterion: '1.4.2', status, detail: 'x' }] });
   const k142 = (r: SiteReport) => reportCriterionChecks(r)!.filter((c) => c.criterion === '1.4.2');
-  it('a Web Audio-only page (the listening test alone fails it) costs the criterion\'s one weight (the media rule\'s), and blocks Access Granted', () => {
+  it('a Web Audio-only page (the listening test alone fails it) costs the criterion\'s one weight (the media rule\'s), and blocks Accessibility Granted', () => {
     const W = MEDIA_WEIGHTS['1.4.2']!;
     expect(v8ProbeWeight('1.4.2')).toBe(W);
     const r = buildReport({ ...base, pages: [clean('/')], probeRuns: [audio('/', 'failed')] });
     expect(k142(r).map((c) => [c.key, c.weight])).toEqual([['criterion:1.4.2', W]]);
     expect(criterionTotal(k142(r))).toBeCloseTo(W, 10);
-    expect(r.headline).toBe('Access Denied');
+    expect(r.headline).toBe('Accessibility Denied');
   });
   it('page 1 native autoplay and page 2 Web Audio only: costs more than page 1 alone, and fixing page 1 leaves page 2 failing', () => {
     const both = buildReport({ ...base, pages: P2.map((p) => clean(p)), media: [autoplayItem(['/'])], probeRuns: [audio('/', 'failed'), audio('/b', 'failed')] });
@@ -135,7 +135,7 @@ describe('review round 2, item 2: a media criterion is one share over every meth
     expect(criterionTotal(k142(both))).toBeCloseTo(W, 10);
     expect(criterionTotal(k142(one))).toBeCloseTo(W * Math.sqrt(1 / 2), 10);
     expect(criterionTotal(k142(fixed))).toBeCloseTo(W * Math.sqrt(1 / 2), 10);
-    for (const r of [both, one, fixed]) expect(r.headline).toBe('Access Denied');
+    for (const r of [both, one, fixed]) expect(r.headline).toBe('Accessibility Denied');
     // Fixing one method's problem (its key) gives back only what the others do not still fail.
     expect(projectScore(both, ['media:1.4.2'])).toBe(both.score);
   });

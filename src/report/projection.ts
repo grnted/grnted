@@ -148,7 +148,7 @@ export function projectScore(report: SiteReport, remove: Iterable<string>): numb
 }
 
 /**
- * Whether the site would be Access Granted with the checks under `remove` fixed (scoring v8): the
+ * Whether the site would be Accessibility Granted with the checks under `remove` fixed (scoring v8): the
  * projected score is 90 or more AND no non-interference failure is left. Null when there is no
  * projection. A report made before v8 has no such rule: only its score decides.
  */

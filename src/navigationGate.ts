@@ -119,6 +119,8 @@ export const NOT_ALLOWED = 'The page\'s address, one of its redirects or the ser
  * a result, since a session can be lost at any time.
  */
 export function gateFailure(page: PageLike): string | undefined {
+  const stop = page.scanStopReason?.();
+  if (stop) return stop;
   const gate = gates.get(page);
   if (!gate) return undefined;
   if (gate.refused) return REFUSED_ADDRESS;

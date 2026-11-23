@@ -10,7 +10,7 @@ const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`;
 /** The note, one sentence per fact; empty when the scan kept its normal pace. */
 export function paceNotes(report: SiteReport): string[] {
   // Work the scan stopped or skipped for want of time (src/finishPlan.ts), first.
-  const out: string[] = (report.notChecked ?? []).map((x) => `${x.detail}.`);
+  const out = (report.notChecked ?? []).map(({ detail }) => detail.endsWith('.') ? detail : `${detail}.`);
   const p = report.pace;
   if (!p) return out;
   if (p.slowedDown) {

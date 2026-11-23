@@ -21,7 +21,7 @@ const untestable = (criterion: string, detail = 'timed out'): ProbeFinding => ({
 
 describe('scoring v6: constants', () => {
   it('is v8 now (v6 rules unchanged by it)', () => {
-    expect(SCORING_VERSION).toBe('v14');
+    expect(SCORING_VERSION).toBe('v14.1');
   });
 });
 
@@ -109,7 +109,7 @@ describe('scoring v6: the report', () => {
         run('reflow', urls[2]!, ['1.4.10'], [untestable('1.4.10', 'the test broke')], { status: 'error' }),
       ],
     });
-    expect(r.meta.scoring).toBe('v14');
+    expect(r.meta.scoring).toBe('v14.1');
     expect(r.score).toBe(94);
     expect(r.testIssues).toMatchObject([{ criterion: '1.4.10', pagesAffected: [urls[0]], pointsLost: 6 }]);
     expect(r.untestedCriteria).toBeUndefined();

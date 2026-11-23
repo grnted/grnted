@@ -84,7 +84,7 @@ describe('scoring v4 weights in the v5 formula: counting failing checks', () => 
     // total 9 × √0.04 = 1.8: 100 − 18 × ln 1.18 = 97.02 → 97.
     expect(r.score).toBe(97);
     expect(r.letter).toBe('A');
-    expect(r.headline).toBe('Access Granted');
+    expect(r.headline).toBe('Accessibility Granted');
     expect(r.pointsLost).toEqual({ 'input-image-alt': 3 });
     expect('capped' in r).toBe(false);
   });
@@ -122,12 +122,12 @@ describe('scoring v4 weights in the v5 formula: counting failing checks', () => 
     expect(r.pointsLost).toEqual({ 'color-contrast': 7, 'link-in-text-block': 7 });
   });
 
-  it('crosses the Access Granted line at exactly 90, and not at 89', () => {
+  it('crosses the Accessibility Granted line at exactly 90, and not at 89', () => {
     // One names check at share 1: total 7 → 90.45 → 90, A.
-    expect(scoreSite(pagesWith(1, { 'link-name': 1 }), defaultImpactOf)).toMatchObject({ score: 90, letter: 'A', headline: 'Access Granted' });
+    expect(scoreSite(pagesWith(1, { 'link-name': 1 }), defaultImpactOf)).toMatchObject({ score: 90, letter: 'A', headline: 'Accessibility Granted' });
     // Names (7) and markup (3) at share 1: total 10 → 100 − 18 × ln 2 = 87.52 → 88, B.
     const r = scoreSite(pagesWith(1, { 'link-name': 1, list: 1 }), defaultImpactOf);
-    expect([r.score, r.letter, r.headline]).toEqual([88, 'B', 'Access Denied']);
+    expect([r.score, r.letter, r.headline]).toEqual([88, 'B', 'Accessibility Denied']);
   });
 
   it('the result does not depend on page or rule order', () => {

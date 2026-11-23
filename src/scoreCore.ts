@@ -57,7 +57,7 @@ export const MEDIA_WEIGHTS: Readonly<Record<string, number>> = Object.freeze({ '
 /**
  * Scoring v8 (Paul, 2026-11-04): the WCAG non-interference criteria, the four that conformance
  * requirement 5 names (they must be met on every page, whatever else the page does). A scored failure
- * of one of them on any page blocks Access Granted, whatever the score (criterionScore.ts
+ * of one of them on any page blocks Accessibility Granted, whatever the score (criterionScore.ts
  * `accessBlockers`); the score itself is unchanged.
  */
 export const NON_INTERFERENCE_CRITERIA: readonly string[] = Object.freeze(['1.4.2', '2.1.2', '2.2.2', '2.3.1']);

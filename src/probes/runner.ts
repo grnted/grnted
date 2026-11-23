@@ -848,10 +848,11 @@ async function openSession(browser: BrowserLike, target: ProbeTarget, g: ProbeGr
   } catch (err) {
     // The browser went away while the page loaded (the load may end net::ERR_ABORTED): said as a
     // closed browser, so the run is done again in a new one (`runGroup`).
-    const gone = !opts.signal?.aborted && !(err instanceof ProbeLoadError) && !isBrowserGone(err) && opened && (await pageGone(opened));
+    const stop = opened?.scanStopReason?.();
+    const gone = !stop && !opts.signal?.aborted && !(err instanceof ProbeLoadError) && !isBrowserGone(err) && opened && (await pageGone(opened));
     await context?.close().catch(() => {});
     return {
-      error: `the page did not load for this test: ${gone ? 'Target page, context or browser has been closed (' : ''}${short(err)}${gone ? ')' : ''}`,
+      error: stop ?? `the page did not load for this test: ${gone ? 'Target page, context or browser has been closed (' : ''}${short(err)}${gone ? ')' : ''}`,
       code: !gone && err instanceof ProbeLoadError ? err.code : 'not-loaded',
     };
   }
@@ -1721,6 +1722,11 @@ async function runGroup(
         : await runBoxed(s, p, target, g, inner, plan, startedAt);
       const { broken, leftByItself } = outcome;
       let { run } = outcome;
+      const stop = s.page.scanStopReason?.();
+      if (stop) {
+        runs.push(...[p, ...remaining].map((next) => notTestableRun(next, target.url, 'error', stop, 0, 'not-loaded')));
+        break;
+      }
       const closedUnder = run.status === 'error' && run.findings.some((f) => isWorkLost(f.detail));
       if (closedUnder && !again.has(p.id) && !opts.signal?.aborted && (startedAt === undefined || Date.now() < startedAt + p.timeoutMs)) {
         // Run again, in a new context (and a new browser, if the host opens one).

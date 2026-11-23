@@ -16,9 +16,9 @@ npx grnted example.org --html report.html
 ```
 
 A bare domain is taken as `https://`. The first line of the summary is the verdict, with its reason:
-`84/100 · Grade B · Access Denied: 84 is below the 90 needed for Access Granted`. **Access Granted** means a score of
+`84/100 · Grade B · Accessibility Denied: 84 is below the 90 needed for Accessibility Granted`. **Accessibility Granted** means a score of
 90 or more and no failure of a criterion that blocks it (1.4.2 Audio control, 2.1.2 No keyboard trap, 2.2.2 Pause,
-stop, hide, 2.3.1 Three flashes); anything else is Access Denied. It is the verdict of this check on how accessible the
+stop, hide, 2.3.1 Three flashes); anything else is Accessibility Denied. It is the verdict of this check on how accessible the
 site is, not the site blocking the scanner.
 
 ## How we know it works

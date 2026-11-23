@@ -67,7 +67,7 @@ describe('scanSite tests every frame (fixture site)', () => {
   it('scans the linked pages and scores the clean page 100', () => {
     expect(report.pages.map((p) => path(p.url))).toEqual(['/', '/cross.html', '/framed.html', '/pointer.html']);
     expect(report.pages[0]!.score).toBe(100);
-    expect(report.meta.scoring).toBe('v14');
+    expect(report.meta.scoring).toBe('v14.1');
   });
   it('finds the image without alt text inside nested and sibling frames, on the page that embeds them', () => {
     const img = report.rules.find((r) => r.id === 'image-alt')!;

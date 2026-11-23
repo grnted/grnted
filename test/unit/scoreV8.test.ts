@@ -23,7 +23,7 @@ const run = (page: string, probe: string, criterion: string, status: 'failed' | 
   findings: [{ criterion, status, detail: 'x', ...(minor ? { minor: true as const } : {}) }],
 });
 const report = (over: Partial<SiteReport> = {}): SiteReport => ({
-  schemaVersion: 2, site: P[0]!, status: 'scored', score: 100, letter: 'A', headline: 'Access Granted', reasons: [],
+  schemaVersion: 2, site: P[0]!, status: 'scored', score: 100, letter: 'A', headline: 'Accessibility Granted', reasons: [],
   pages: P.map((url) => ({ url, status: 'ok', score: 100, violations: 0 })), rules: [], needsReview: [], documents: [], inventory: {} as SiteReport['inventory'],
   skipped: [], disclaimer: '', aiChecks: { ran: false, issues: [] },
   meta: { engine: '0', axe: '4.14.0', scoring: SCORING_VERSION, viewports: [], tags: [], enabledRules: [], userAgent: '', startedAt: '', finishedAt: '', pageList: P },
@@ -33,7 +33,7 @@ const rule = (id: string, pages: string[], extra: object = {}) => ({ id, impact:
 
 describe('scoring v8: constants and flags', () => {
   it('is v8: within a criterion every check costs in full (calibrated); third-party at 0.75; minor at a quarter', () => {
-    expect(SCORING_VERSION).toBe('v14');
+    expect(SCORING_VERSION).toBe('v14.1');
     expect(IN_CRITERION).toBe(1);
     expect(THIRD_PARTY_FACTOR).toBe(0.75);
     expect(MINOR_FACTOR).toBe(0.25);

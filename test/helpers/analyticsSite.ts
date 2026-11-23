@@ -15,7 +15,11 @@ export const ANALYTICS_FIXTURE_HOSTS = [
 ] as const;
 
 /** Chromium launch arguments that send the fixture's analytics hosts to the local collector. */
-export const ANALYTICS_HOST_RULES = `--host-resolver-rules=${ANALYTICS_FIXTURE_HOSTS.map((h) => `MAP ${h} 127.0.0.1`).join(', ')}`;
+function analyticsHostRules(port?: number): string {
+  const target = port === undefined ? '127.0.0.1' : `127.0.0.1:${port}`;
+  return `--host-resolver-rules=${ANALYTICS_FIXTURE_HOSTS.map((h) => `MAP ${h} ${target}`).join(', ')}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`;
+}
+export const ANALYTICS_HOST_RULES = analyticsHostRules();
 
 /** What a tag sent: a hit records a visit; a script load is the tag itself (it must still load). */
 export interface CollectorRequest {
@@ -33,8 +37,8 @@ export interface CollectorRequest {
  * and one whenever the screen it reads changes, as gtag sends with every event). It also changes the
  * page: a visible line saying the tag ran, which a page whose UI depends on its analytics has.
  */
-const gtag = (port: number) => `(function () {
-  var C = 'http://region1.google-analytics.com:${port}', G = 'http://www.google-analytics.com:${port}';
+const gtag = (port: string) => `(function () {
+  var C = 'http://region1.google-analytics.com${port}', G = 'http://www.google-analytics.com${port}';
   function sr() { return screen.width + 'x' + screen.height; }
   function q(en) { return 'v=2&tid=G-FIXTURE1&en=' + en + '&sr=' + sr() + '&dl=' + encodeURIComponent(location.href); }
   navigator.sendBeacon(C + '/g/collect?' + q('page_view'), '');
@@ -49,8 +53,8 @@ const gtag = (port: number) => `(function () {
 })();`;
 
 /** posthog.js-like: posts the page view and asks for its flags, then shows a banner. */
-const posthog = (port: number) => `(function () {
-  var P = 'http://us.i.posthog.com:${port}';
+const posthog = (port: string) => `(function () {
+  var P = 'http://us.i.posthog.com${port}';
   fetch(P + '/e/?sr=' + screen.width + 'x' + screen.height, { method: 'POST', mode: 'no-cors', body: '{"event":"$pageview"}' }).catch(function () {});
   fetch(P + '/batch/', { method: 'POST', mode: 'no-cors', body: '[]' }).catch(function () {});
   fetch(P + '/decide/?v=3', { method: 'POST', mode: 'no-cors', body: '{}' }).catch(function () {});
@@ -58,16 +62,16 @@ const posthog = (port: number) => `(function () {
 })();`;
 
 /** fbevents.js-like: the Meta pixel's page view, an image GET to /tr. */
-const fbevents = (port: number) => `new Image().src = 'http://www.facebook.com:${port}/tr?id=1&ev=PageView&sr=' + screen.width + 'x' + screen.height;`;
+const fbevents = (port: string) => `new Image().src = 'http://www.facebook.com${port}/tr?id=1&ev=PageView&sr=' + screen.width + 'x' + screen.height;`;
 
-const page = (port: number, title: string) => `<!doctype html>
+const page = (port: string, title: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Analytics fixture</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#111;background:#fff}header,main,footer{padding:16px 24px}
 #tag-status{color:#444}#tag-status.ready{color:#0a5a2a;font-weight:600}.tall{min-height:1400px}</style>
-<script async src="http://www.googletagmanager.com:${port}/gtag/js?id=G-FIXTURE1"></script>
-<script async src="http://us-assets.i.posthog.com:${port}/static/array.js"></script>
-<script async src="http://connect.facebook.net:${port}/en_US/fbevents.js"></script>
+<script async src="http://www.googletagmanager.com${port}/gtag/js?id=G-FIXTURE1"></script>
+<script async src="http://us-assets.i.posthog.com${port}/static/array.js"></script>
+<script async src="http://connect.facebook.net${port}/en_US/fbevents.js"></script>
 </head><body>
 <header><nav aria-label="Main"><a href="/">Home</a> · <a href="/about.html">About</a> · <a href="/visit.html">Visit</a></nav></header>
 <main><h1>${title}</h1>
@@ -81,6 +85,8 @@ const page = (port: number, title: string) => `<!doctype html>
 export interface AnalyticsSite {
   /** The site (http://127.0.0.1:port). */
   origin: string;
+  /** The collector mapping, including its TCP port if the asset URLs use the default HTTP port. */
+  hostRules: string;
   /** Everything the collector got, in order. */
   requests: CollectorRequest[];
   hits(): CollectorRequest[];
@@ -94,28 +100,29 @@ export interface AnalyticsSite {
  * Starts the collector and the site. `refuse`: that page answers 429 to every request without the
  * `unlessHeader` header (a site turning the scan away until a fresh session, the late retry, asks).
  */
-export async function startAnalyticsSite(opts: { refuse?: { path: string; unlessHeader: string } } = {}): Promise<AnalyticsSite> {
+export async function startAnalyticsSite(opts: { refuse?: { path: string; unlessHeader: string }; defaultPorts?: boolean } = {}): Promise<AnalyticsSite> {
   const requests: CollectorRequest[] = [];
-  let port = 0;
+  let portSuffix = '';
   const collector: Server = createServer((req, res) => {
     const u = new URL(req.url ?? '/', 'http://x');
     const host = (req.headers.host ?? '').split(':')[0]!;
     const script = req.method === 'GET' && /^\/(?:gtag\/js|static\/array\.js|en_US\/fbevents\.js)$/.test(u.pathname);
     requests.push({ method: req.method ?? 'GET', host, path: u.pathname, ...(u.searchParams.get('sr') ? { sr: u.searchParams.get('sr')! } : {}), kind: script ? 'script' : 'hit' });
     if (script) {
-      const body = u.pathname === '/gtag/js' ? gtag(port) : u.pathname === '/static/array.js' ? posthog(port) : fbevents(port);
+      const body = u.pathname === '/gtag/js' ? gtag(portSuffix) : u.pathname === '/static/array.js' ? posthog(portSuffix) : fbevents(portSuffix);
       res.writeHead(200, { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' }).end(body);
       return;
     }
     res.writeHead(204, { 'access-control-allow-origin': '*' }).end();
   });
   await new Promise<void>((r) => collector.listen(0, '127.0.0.1', r));
-  port = (collector.address() as { port: number }).port;
+  const port = (collector.address() as { port: number }).port;
+  if (!opts.defaultPorts) portSuffix = `:${port}`;
   const html = { type: 'text/html; charset=utf-8' };
   const site = await startFixtureServer('site', {
-    '/': { ...html, body: page(port, 'Home') },
-    '/about.html': { ...html, body: page(port, 'About') },
-    '/visit.html': { ...html, body: page(port, 'Visit') },
+    '/': { ...html, body: page(portSuffix, 'Home') },
+    '/about.html': { ...html, body: page(portSuffix, 'About') },
+    '/visit.html': { ...html, body: page(portSuffix, 'Visit') },
     '/robots.txt': { type: 'text/plain', body: 'User-agent: *\nAllow: /\n' },
     '/files/board.pdf': { type: 'application/pdf', file: 'board.pdf' },
   }, {
@@ -126,6 +133,7 @@ export async function startAnalyticsSite(opts: { refuse?: { path: string; unless
   });
   return {
     origin: site.origin,
+    hostRules: analyticsHostRules(opts.defaultPorts ? port : undefined),
     requests,
     hits: () => requests.filter((r) => r.kind === 'hit'),
     scripts: () => requests.filter((r) => r.kind === 'script'),

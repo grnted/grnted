@@ -1041,7 +1041,7 @@ function thrownStatus(fn: ((err: unknown) => number | undefined) | undefined, er
 }
 
 /** Playwright's navigation time-out (`page.goto: Timeout 45000ms exceeded`). */
-function isTimeout(err: unknown): boolean {
+export function isTimeout(err: unknown): boolean {
   return err instanceof Error && (err.name === 'TimeoutError' || /\bTimeout \d+ms exceeded/.test(err.message));
 }
 

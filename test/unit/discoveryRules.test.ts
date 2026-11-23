@@ -6,7 +6,7 @@
 // - reading on past the home page is bounded end to end (a page that never answers cannot hold the scan), and
 //   a page's links are capped where they are collected;
 // - a directory and its index file are one page only when the server shows it (one leads to the other).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEEPEN, discoverPages, loadWaitBound, PAGE_READ_MS, selectWide } from '../../src/crawl.js';
 import { MAX_PAGE_LINKS } from '../../src/pageLinks.js';
 import { selectPages } from '../../src/select.js';
@@ -292,7 +292,7 @@ describe('round-2 review, finding 1: a document address that looks like an actio
 // resolves, the scan's deadline is 1.2 s away, and discovery was still pending after 1.62 s.
 describe('round-2 review, finding 3: opening a page to read on is inside the time box', () => {
   /** A browser like `linkBrowser`, whose n-th context (or the page of it) never opens, or opens after `lateMs`. */
-  function stallingBrowser(links: Record<string, string[]>, stall: { context?: number; page?: number; lateMs?: number }, closed: number[] = []): BrowserLike {
+  function stallingBrowser(links: Record<string, string[]>, stall: { context?: number; page?: number; close?: number; loadWait?: number; lateMs?: number; onStall?: () => void }, closed: number[] = []): BrowserLike {
     let contexts = 0;
     const later = <T>(v: T): Promise<T> => (stall.lateMs === undefined ? new Promise<T>(() => {}) : new Promise<T>((r) => setTimeout(() => r(v), stall.lateMs)));
     return {
@@ -300,11 +300,21 @@ describe('round-2 review, finding 3: opening a page to read on is inside the tim
         const n = ++contexts;
         let at = '';
         const page = {
-          goto: async (url: string) => { at = new URL(url).pathname; return { status: () => 200, url: () => url, headers: () => ({ 'content-type': 'text/html' }) }; },
-          evaluate: async (_fn: unknown, arg: unknown) => (typeof arg === 'number' ? undefined : (links[at] ?? []).map((p) => `${SITE}${p}`)),
+          goto: async (url: string) => {
+            at = new URL(url).pathname;
+            if (n === stall.loadWait) stall.onStall?.();
+            return { status: () => 200, url: () => url, headers: () => ({ 'content-type': 'text/html' }) };
+          },
+          // The wait for `load` (its argument is the wait in ms): at once, or, for `loadWait`, the page's own timer.
+          evaluate: async (_fn: unknown, arg: unknown) => (typeof arg === 'number'
+            ? (n === stall.loadWait ? new Promise((r) => setTimeout(() => r('wait'), arg)) : 'load')
+            : (links[at] ?? []).map((p) => `${SITE}${p}`)),
           close: async () => {},
         };
-        const context = { newPage: () => (n === stall.page ? later(page) : Promise.resolve(page)), close: async () => { closed.push(n); } };
+        const context = {
+          newPage: () => (n === stall.page ? later(page) : Promise.resolve(page)),
+          close: () => { if (n === stall.close) { stall.onStall?.(); return new Promise<void>(() => {}); } closed.push(n); return Promise.resolve(); },
+        };
         return n === stall.context ? later(context) : Promise.resolve(context);
       },
     } as unknown as BrowserLike;
@@ -326,6 +336,38 @@ describe('round-2 review, finding 3: opening a page to read on is inside the tim
     expect(Date.now() - t0).toBeLessThan(900);
     expect(new Set(paths(r))).toEqual(new Set(['/', '/site-map', '/about']));
     expect(closed).toContain(2);
+  });
+
+  // 0.3.7 gate run 3 (2026-11-22): the timer that ended a read fired while Date.now() was still a millisecond short of
+  // the time box's end, so the reading went on to /about and found /about/staff. Here the timers run only when the test
+  // moves them and Date.now() is a clock the test moves by hand, so every timer that ends the box fires while the clock
+  // is still short of it: the read the box ended, by its own race or by one of its waits, ends the reading.
+  it('timers ahead of the clock: a read the time box ended, by its race or one of its waits, ends the reading', async () => {
+    const clock = { at: Date.now() };
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => clock.at);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const cases = [
+        { name: 'a page that never opens', stall: { page: 2 }, found: ['/', '/site-map', '/about'] },
+        { name: 'a context that never opens', stall: { context: 2 }, found: ['/', '/site-map', '/about'] },
+        // The close is the box's last wait; the clock moves on 5 ms as it starts, so its timer is the first to fire.
+        { name: 'a close that never comes back', stall: { close: 2, onStall: () => { clock.at += 5; } }, found: ['/', '/site-map', '/about', '/deep/a', '/deep/b'] },
+        // The page's own wait for `load` is what the box has left; the clock moves on 5 ms as the page loads, so the
+        // page's timer is the first to fire and the wait ends normally (review r2).
+        { name: "the page's own wait for load", stall: { loadWait: 2, onStall: () => { clock.at += 5; } }, found: ['/', '/site-map', '/about', '/deep/a', '/deep/b'] },
+      ];
+      for (const c of cases) {
+        const p = discoverPages(`${SITE}/`, { browser: stallingBrowser(LINKS, c.stall), maxPages: 25, userAgent: 'UA', fetchFn: none().fn, deadline: clock.at + 1200 });
+        let done = false;
+        void p.then(() => { done = true; }, () => { done = true; });
+        for (let i = 0; i < 400 && !done; i++) await vi.advanceTimersByTimeAsync(10);
+        // What the read collected before the box ended stands (the close case); nothing past it is read.
+        expect(new Set(paths(await p)), c.name).toEqual(new Set(c.found));
+      }
+    } finally {
+      vi.useRealTimers();
+      now.mockRestore();
+    }
   });
 
   it('a context that opens after the time box is closed when it comes, and never used', async () => {

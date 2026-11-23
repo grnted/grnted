@@ -43,7 +43,7 @@ function problemLine(p: Problem): string {
 
 export function renderTerminal(report: SiteReport, htmlPath?: string): string {
   const lines: string[] = [];
-  // Batch 19: the score and the verdict with its reason first; the address on its own line (never "Access Denied · <url>",
+  // Batch 19: the score and the verdict with its reason first; the address on its own line (never "Accessibility Denied · <url>",
   // which read as the site refusing the scanner).
   const verdict = verdictLine(report);
   lines.push('', `  ${verdict ?? report.headline}`, `  ${report.site}`);

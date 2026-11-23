@@ -22,7 +22,7 @@ export interface JobScore {
   scoreAfter: number | null;
   /** What this job adds (scoreAfter minus the score before it). */
   gain: number | null;
-  /** Access Granted once this job and every earlier one is done: 90 or more and no blocking failure left. */
+  /** Accessibility Granted once this job and every earlier one is done: 90 or more and no blocking failure left. */
   grantedAfter: boolean | null;
 }
 

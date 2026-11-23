@@ -100,7 +100,7 @@ describe('scoring v5 calibration panel', () => {
     expect(spearman(v5, panel)).toBeGreaterThanOrEqual(0.74);
   });
 
-  it('no false "Access Granted": no site scores 90 or more that the panel graded below 85', () => {
+  it('no false "Accessibility Granted": no site scores 90 or more that the panel graded below 85', () => {
     expect(sites.filter((s, i) => v5[i]! >= 90 && s.panel < 85).map((s) => s.id)).toEqual([]);
   });
 

@@ -41,7 +41,7 @@ describe('the plain HTML report', () => {
     expect(html).toContain('<dt>Site</dt><dd><a href="https://school.example/">https://school.example/</a></dd>');
     expect(html).toContain('<dt>Scanned</dt><dd>October 30, 2026 (Pacific time)</dd>');
     expect(html).toContain(`<dt>Engine</dt><dd>grnted ${esc(report.meta.engine)}, scoring ${report.meta.scoring}</dd>`);
-    // Batch 19: the verdict with its reason (verdictLine), never a bare "Access Denied".
+    // Batch 19: the verdict with its reason (verdictLine), never a bare "Accessibility Denied".
     expect(html).toContain(`<dt>Score</dt><dd><strong>${report.score} out of 100</strong>, grade ${report.letter}: ${verdictLine(report)!.split(' · ').slice(2).join(' · ')}</dd>`);
     expect(html).toContain(`<p>Made with the Granted engine, grnted ${ENGINE_VERSION}.</p>`);
   });
@@ -105,12 +105,12 @@ describe('the plain HTML report', () => {
     expect([...doc.matchAll(/<tr><th scope="row">/g)]).toHaveLength(CRITERIA.length);
   });
 
-  it('Access Denied says why, in the same line as the terminal and the fix brief', () => {
-    const denied = { ...report, headline: 'Access Denied', accessBlockedBy: [{ criterion: '2.1.2', title: 'No keyboard trap', pages: ['https://school.example/'] }] } as SiteReport;
-    // Batch 19: the reason sits in the Score line itself, and the page says what Access Granted means.
+  it('Accessibility Denied says why, in the same line as the terminal and the fix brief', () => {
+    const denied = { ...report, headline: 'Accessibility Denied', accessBlockedBy: [{ criterion: '2.1.2', title: 'No keyboard trap', pages: ['https://school.example/'] }] } as SiteReport;
+    // Batch 19: the reason sits in the Score line itself, and the page says what Accessibility Granted means.
     const line = verdictLine(denied)!.split(' · ').slice(2).join(' · ');
     // Both reasons when both hold (this report scores 89).
-    expect(line).toBe('Access Denied: 89 is below the 90 needed for Access Granted, and a page fails WCAG 2.1.2 No keyboard trap, which blocks Access Granted whatever the score');
+    expect(line).toBe('Accessibility Denied: 89 is below the 90 needed for Accessibility Granted, and a page fails WCAG 2.1.2 No keyboard trap, which blocks Accessibility Granted whatever the score');
     expect(renderPlainHtml(denied)).toContain(`grade ${denied.letter}: ${line}</dd>`);
     expect(renderPlainHtml(denied)).toContain(`<p>${ACCESS_GRANTED_RULE}</p>`);
     expect(renderPlainHtml(fixPromptReport())).toContain('<title>Accessibility report: www.riverside-sd.example</title>');

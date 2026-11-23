@@ -74,8 +74,8 @@ describe('grnted CLI', () => {
     // The visual report's files (issue list, ACR) are made on grnted.co, never by the CLI.
     for (const f of ['r.issues.csv', 'r.issues.xlsx', 'r.acr.docx']) expect(existsSync(join(dir, f)), f).toBe(false);
     expect(r.stdout).not.toContain('Conformance report');
-    // Batch 19: the summary leads with the verdict line, the score first ("76/100 · Grade C · Access Denied: ...").
-    expect(r.stdout).toMatch(/^\s*\d{1,3}\/100 · Grade [A-F] · Access (Granted|Denied): /);
+    // Batch 19: the summary leads with the verdict line, the score first ("76/100 · Grade C · Accessibility Denied: ...").
+    expect(r.stdout).toMatch(/^\s*\d{1,3}\/100 · Grade [A-F] · Accessibility (Granted|Denied): /);
     expect(r.stdout).toContain('WCAG 2.2 A/AA criteria (55): ');
     // "Fix it for me": both prompts beside the report, the same as the library builds from the JSON.
     for (const audience of ['developer', 'content'] as const) {
@@ -216,7 +216,7 @@ describe('grnted CLI', () => {
 
   it('--help says what the verdict means (batch 19)', async () => {
     const r = await cli(['--help']);
-    expect(r.stdout.replace(/\s+/g, ' ')).toContain('Access Granted means a score of 90 or more and no failure of a criterion that blocks it');
+    expect(r.stdout.replace(/\s+/g, ' ')).toContain('Accessibility Granted means a score of 90 or more and no failure of a criterion that blocks it');
     expect(r.stdout.replace(/\s+/g, ' ')).toContain('not the site blocking the scanner');
   });
 

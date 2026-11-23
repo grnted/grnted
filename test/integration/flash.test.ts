@@ -80,7 +80,7 @@ describe('flash probe: which places get filmed', () => {
 
 // Smooth scrolling (`scroll-behavior: smooth` on html and body, as on portland.gov): the test's own
 // scroll to a place further down must be instant, or the capture films text racing past and reads it
-// as flashing (a false failure that sets Access Denied).
+// as flashing (a false failure that sets Accessibility Denied).
 describe('flash probe on a page with smooth scrolling', () => {
   let runs: Record<string, ProbeRun[]>;
   beforeAll(async () => {

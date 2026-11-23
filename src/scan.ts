@@ -107,13 +107,13 @@ export interface ScanOptions {
    * (`BrowserLike.newBrowserCDPSession`): without one, every page fails closed; when it is lost, every
    * window pause it still holds is failed and the gated pages are closed, so none opens a window later.
    *
-   * Not covered (residual): subresources (images, scripts, fetches, workers' requests) are not checked
-   * here; a caller's own route guard can check them (it sees their first request, not their redirect
-   * hops), and the hosted Worker's guard checks navigations only, so there they are not checked at
-   * all; a speculation-rule prefetch the in-page block misses reaches no interception; the Worker's
-   * own fetches (robots, documents, images, media) only ask `allowUrl` before each hop and never see
-   * the address connected to (`allowIp` does not apply to them); the AI frame sampler runs in the
-   * browser, asks `allowUrl` per hop and never applies `allowIp` (a public name that resolves to a
+   * The engine checks documents with this gate. The hosted Worker also checks subresources and their
+   * redirects with its browser request gate and checks document WebSockets before connecting.
+   * Worker WebSockets are checked after creation, so a first packet can already have been sent.
+   * The hosted DNS check does not pin the connected address (DNS rebinding, DB-05).
+   * A speculation-rule prefetch the in-page block misses reaches no interception. The Worker's own
+   * fetches (robots, documents, images, media) ask `allowUrl` per hop and never see the connected
+   * address. The AI frame sampler asks `allowUrl` per hop and never applies `allowIp` (a public name that resolves to a
    * private address is downloaded by the browser); `data:` and `blob:` frames do not load at all; a
    * window whose pause Chromium resumes when the browser session detaches mid-decision is not taken
    * back (the page does not stand); a same-process frame inside a window opened without a document

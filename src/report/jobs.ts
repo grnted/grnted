@@ -70,7 +70,7 @@ export interface RepairJob {
   /**
    * Report v3: the score once this job and every earlier one in the plan is done, from the real scorer
    * (jobScore.ts); null when the report has no projection. `gain` is what this job adds; `grantedAfter`
-   * whether the site would then be Access Granted (90 or more and no blocking failure left).
+   * whether the site would then be Accessibility Granted (90 or more and no blocking failure left).
    */
   scoreAfter: number | null;
   gain: number | null;
@@ -87,7 +87,7 @@ export interface RepairModel {
   codeMap: RepairCodeMap;
   /** Report v3: per standard, the job after which no automated failure of it is left (jobScore.ts). */
   milestones: Milestone[];
-  /** Report v3: the job (its place in the plan, 1 = first) after which the site would be Access Granted; 0 already; null never in this plan or no projection. */
+  /** Report v3: the job (its place in the plan, 1 = first) after which the site would be Accessibility Granted; 0 already; null never in this plan or no projection. */
   grantedAfterJob: number | null;
 }
 export interface ReportCoverage {

@@ -29,6 +29,7 @@ export { pageTextCollector, toPageTextData, type PageTextData } from './collect/
 export { visionCollector, type ColorOnlyLink, type IconCandidate, type OrderInversion, type VisionBlock, type VisionFacts } from './collect/index.js';
 export { buildReport, scanInventory, VIEWPORTS, AXE_TAGS, AXE_ENABLED_RULES, FORM_FIELD_RULES, FRAME_RULES } from './report/build.js';
 export { runAxe, axeOptions, FRAME_LIMITS, type AxeOptions, type FrameLimits } from './axeRun.js';
+export { headlineText } from './report/headline.js';
 export { blockedLine, blockersOf, NON_INTERFERENCE_RULE } from './report/blocked.js';
 export { accessBlockers, accessGranted, NON_INTERFERENCE_CRITERIA } from './criterionScore.js';
 export { projectGranted } from './report/projection.js';

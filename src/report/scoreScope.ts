@@ -18,7 +18,7 @@ const PAGE = 'https://scope.invalid/';
 /** A scored, one-page report with only `extra`'s failure, made with `report`'s scoring version. */
 function sample(report: Pick<SiteReport, 'meta'>, extra: Record<string, unknown>): SiteReport {
   return {
-    site: PAGE, status: 'scored', score: 0, letter: 'F', headline: 'Access Denied', reasons: [],
+    site: PAGE, status: 'scored', score: 0, letter: 'F', headline: 'Accessibility Denied', reasons: [],
     pages: [{ url: PAGE, status: 'ok', violations: 0 }], rules: [], testIssues: [], needsReview: [], documents: [], skipped: [],
     meta: report.meta, ...extra,
   } as unknown as SiteReport;

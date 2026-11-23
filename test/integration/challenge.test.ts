@@ -67,7 +67,7 @@ describe('r1-1: HTTP 202 is a page that did not load', () => {
     expect(audit.violations).toEqual([]);
   }, 60_000);
 
-  it('the same site answering 200 fails its core tests; answering 202 everywhere it gets no score, never 100 or Access Granted', async () => {
+  it('the same site answering 200 fails its core tests; answering 202 everywhere it gets no score, never 100 or Accessibility Granted', async () => {
     status = 200; probeStatus = 200;
     const ok = await scanSite(`${origin}/`, { browser: B(), maxPages: 4 });
     expect(ok.status).toBe('scored');
@@ -82,7 +82,7 @@ describe('r1-1: HTTP 202 is a page that did not load', () => {
 });
 
 describe('r2-1: a core test whose own load gets a 202 (the audit got 200): the page did not load', () => {
-  it('r2-1 real runner: never 100 or Access Granted, the pages are not ok, and each run says it was a challenge', async () => {
+  it('r2-1 real runner: never 100 or Accessibility Granted, the pages are not ok, and each run says it was a challenge', async () => {
     status = 200; probeStatus = 202; probeCss = false;
     const r = await scanSite(`${origin}/`, { browser: splitBrowser(), maxPages: 4 });
     expect(r.score).not.toBe(100);

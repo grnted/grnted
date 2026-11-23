@@ -43,7 +43,7 @@ const report = (ai?: AiReport) => buildReport({
 
 describe('scoring v5: constants', () => {
   it('v5 constants, unchanged in v6 and v7: scale 18, knee 10, core tests 4, AI image checks at half weight, no AI cap', () => {
-    expect(SCORING_VERSION).toBe('v14'); // v8: criterion-based (scoreV8.test.ts); v6 changed only the core test share (scoreV6.test.ts), v7 added documents (scoreV7.test.ts)
+    expect(SCORING_VERSION).toBe('v14.1'); // v8: criterion-based (scoreV8.test.ts); v6 changed only the core test share (scoreV6.test.ts), v7 added documents (scoreV7.test.ts)
     expect(FORMULA_SCALE).toBe(18);
     expect(FORMULA_KNEE).toBe(10);
     expect(PROBE_CHECK_WEIGHT).toBe(4);
@@ -95,7 +95,7 @@ describe('scoring v5: the formula', () => {
     expect(Object.values(r.pointsLost).every((n) => n === 0)).toBe(true);
   });
 
-  it('one tiny check costs a point or less; rounding is half up at the Access Granted line', () => {
+  it('one tiny check costs a point or less; rounding is half up at the Accessibility Granted line', () => {
     // A markup rule (3) minor-halved (1.5) on 1 page of 25: total 1.5 × 0.2 = 0.3 → 99.47 → 99.
     const r = scoreSite(pagesWith(25, { 'aria-deprecated-role': 1 }), defaultImpactOf);
     expect(r.score).toBe(roundScore(fromTotal(0.3)));
@@ -109,8 +109,8 @@ describe('scoring v5: the formula', () => {
   });
 
   it('one problem on every page: names (7) is still an A, visible (9) is not', () => {
-    expect(scoreSite(pagesWith(2, { 'link-name': 2 }), defaultImpactOf)).toMatchObject({ score: 90, letter: 'A', headline: 'Access Granted' });
-    expect(scoreSite(pagesWith(2, { 'color-contrast': 2 }), defaultImpactOf)).toMatchObject({ score: 88, letter: 'B', headline: 'Access Denied' });
+    expect(scoreSite(pagesWith(2, { 'link-name': 2 }), defaultImpactOf)).toMatchObject({ score: 90, letter: 'A', headline: 'Accessibility Granted' });
+    expect(scoreSite(pagesWith(2, { 'color-contrast': 2 }), defaultImpactOf)).toMatchObject({ score: 88, letter: 'B', headline: 'Accessibility Denied' });
   });
 
   it('"+N if fixed" is the score without that one check, minus the score; fixes together give at least their sum', () => {
@@ -200,7 +200,7 @@ describe('scoring v8: the worked example in docs/scoring.md', () => {
     // 9 × 1 + 15.3 × 0.5 + 7 × 0.5 + 3 × 0.5 + 6.75 × 1 + 4.75 × 0.5 = 30.775 (each criterion once: in-criterion share 1).
     const r = scoreSite(pages, defaultImpactOf, probes);
     expect(combineChecks([{ weight: 30.775, share: 1 }])).toBeCloseTo(74.7, 2);
-    expect([r.score, r.letter, r.headline]).toEqual([75, 'C', 'Access Denied']);
+    expect([r.score, r.letter, r.headline]).toEqual([75, 'C', 'Accessibility Denied']);
     expect(r.pointsLost).toEqual({ 'color-contrast': 4, 'image-alt': 3, 'meta-viewport': 3, 'link-name': 1, list: 0 });
     expect(r.probePointsLost).toEqual({ '2.4.7': 1 });
     expect(r.pageScores.get('/p0')).toBeCloseTo(69.05, 2);

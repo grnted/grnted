@@ -224,11 +224,11 @@ function scoreV8Into(report: SiteReport, pages: readonly PageAudit[], impactOf: 
   // Each page's score with the same rules, from that page's results alone (criterionScore.ts `pageReportFor`).
   const pageScores = pageScoresV8({ ...report, rules: rulesForScore });
   const pagesOut = report.pages.map((p) => (p.status === 'ok' && pageScores.has(p.url) ? { ...p, score: roundScore(pageScores.get(p.url)!) } : p));
-  // A scored non-interference failure on any page blocks Access Granted, whatever the score.
+  // A scored non-interference failure on any page blocks Accessibility Granted, whatever the score.
   const blockers = accessBlockers({ ...report, rules: rulesForScore });
   const { accessBlockedBy: _stale, ...rest } = report;
   return {
-    ...rest, score: v8.score, letter: letterFor(v8.score), headline: accessGranted(v8.score, blockers) ? 'Access Granted' : 'Access Denied', pages: pagesOut,
+    ...rest, score: v8.score, letter: letterFor(v8.score), headline: accessGranted(v8.score, blockers) ? 'Accessibility Granted' : 'Accessibility Denied', pages: pagesOut,
     ...(blockers.length ? { accessBlockedBy: blockers } : {}),
     rules, ...(testIssues ? { testIssues } : {}), ...(aiChecks ? { aiChecks } : {}),
     ...(report.documentScore ? { documentScore: { ...report.documentScore, pointsLost: report.documentScore.scored ? pts('documents') : 0 } } : {}),

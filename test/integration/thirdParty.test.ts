@@ -58,7 +58,7 @@ const pageScore = (p: string) => report.pages.find((x) => path(x.url) === p)?.sc
 
 describe('scoring v3: third-party frames', () => {
   it('is scoring v8', () => {
-    expect(report.meta.scoring).toBe('v14');
+    expect(report.meta.scoring).toBe('v14.1');
   });
 
   it('a page whose only content is a third-party embed: since v8 the embed counts at 0.75 of the weight, on the site and on its page alike', async () => {
